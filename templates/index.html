@@ -1,0 +1,55 @@
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>AI Art Curator</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+
+</head>
+<body>
+  <h1>🎨 AI Art Critic</h1>
+
+  <form id="uploadForm" enctype="multipart/form-data">
+    <input type="file" id="fileInput" name="file" accept="image/*" required>
+    <button type="submit">Analyze Artwork</button>
+  </form>
+
+  <div id="loader" class="loader hidden">
+    <div class="spinner"></div>
+    <p>Analyzing artwork... 🎭</p>
+  </div>
+
+  <div id="output" class="fade"></div>
+
+  <script>
+  const form = document.querySelector("form");
+  const status = document.getElementById("status");
+  const critiqueDiv = document.getElementById("critique");
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    status.innerText = "🎨 Analyzing artwork...";
+    critiqueDiv.innerText = "";
+
+    const formData = new FormData(form);
+    const res = await fetch("/analyze", { method: "POST", body: formData });
+    const data = await res.json();
+
+    if (data.critique) {
+      status.innerText = "✅ Analysis complete!";
+      critiqueDiv.innerText = data.critique;
+    } else {
+      status.innerText = "❌ Error analyzing artwork.";
+      critiqueDiv.innerText = data.error || "";
+    }
+  });
+</script>
+<p id="status"></p>
+<div id="critique"></div>
+
+</body>
+</html>
