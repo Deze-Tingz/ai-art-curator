@@ -5,82 +5,115 @@ from flask import Flask, render_template, request, jsonify
 from werkzeug.utils import secure_filename
 from dotenv import load_dotenv
 
-# Load API key
+# Load environment variables from .env
 load_dotenv()
-XAI_API_KEY = os.getenv("XAI_API_KEY")
 
+# Initialize Flask app
 app = Flask(__name__)
-app.config['UPLOAD_FOLDER'] = "static/uploads"
-os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+app.config["UPLOAD_FOLDER"] = os.path.join("static", "uploads")
+os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
-ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
-
-def allowed_file(filename):
-    return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
-
+XAI_API_KEY = os.getenv("XAI_API_KEY")
 
 @app.route("/")
 def home():
     return render_template("index.html")
 
-
-@app.route("/analyze", methods=["POST"])
-@app.route("/analyze", methods=["POST"])
-def analyze_art():
+@app.route("/status", methods=["GET"])
+def status():
+    """Check xAI API status for frontend display"""
     try:
-        # Confirm key loaded
-        print("🔑 Using key:", os.getenv("XAI_API_KEY")[:10], "...")
+        status_check = requests.get("https://status.x.ai/api/v2/status.json", timeout=5)
+        if status_check.status_code == 200:
+            status_data = status_check.json()
+            indicator = status_data["status"]["indicator"]
+            description = status_data["status"]["description"]
+            if indicator != "none":
+                return jsonify({"status": "disrupted", "message": description})
+            return jsonify({"status": "ok", "message": description})
+        else:
+            return jsonify({"status": "error", "message": "Could not reach status API"})
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)})
 
-        # Validate upload
-        if "image" not in request.files:
-            return jsonify({"error": "No image uploaded"}), 400
+@app.route("/analyze", methods=["POST"])
+def analyze():
+    try:
+        if "file" not in request.files:
+            return jsonify({"error": "No file uploaded"}), 400
 
-        image = request.files["image"]
-        if image.filename == "":
+        file = request.files["file"]
+        if file.filename == "":
             return jsonify({"error": "Empty filename"}), 400
 
-        # Save and encode
-        filename = secure_filename(image.filename)
-        filepath = os.path.join(app.config["UPLOAD_FOLDER"], filename)
-        image.save(filepath)
+        # Save uploaded image
+        filename = secure_filename(file.filename)
+        save_path = os.path.join(app.config["UPLOAD_FOLDER"], filename)
+        file.save(save_path)
+        print(f"💾 Saved file to {save_path}")
 
-        with open(filepath, "rb") as f:
-            img_data = base64.b64encode(f.read()).decode("utf-8")
+        # Step 1: Check xAI service status
+        try:
+            status_check = requests.get("https://status.x.ai/api/v2/status.json", timeout=5)
+            if status_check.status_code == 200:
+                status_data = status_check.json()
+                indicator = status_data["status"]["indicator"]
+                if indicator != "none":
+                    return jsonify({
+                        "error": "⚠️ xAI Service is currently disrupted. Please try again later.",
+                        "service_status": status_data["status"]["description"]
+                    }), 503
+        except Exception as e:
+            print(f"⚠️ Could not check xAI status: {e}")
 
-        # --- xAI API request ---
-        url = "https://api.x.ai/v1/chat/completions"
-        headers = {
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {os.getenv('XAI_API_KEY')}"
-        }
-        payload = {
-            "model": "grok-2",
-            "messages": [
-                {"role": "system", "content": "You are a witty yet insightful AI art critic. Analyze the submitted artwork visually and conceptually."},
-                {"role": "user", "content": f"Here is an artwork (base64 image data below). Please give a concise critique:\n\n{img_data}"}
-            ]
-        }
+        # Step 2: Encode image
+        with open(save_path, "rb") as img:
+            base64_img = base64.b64encode(img.read()).decode("utf-8")
 
-        print("📡 Sending request to Grok...")
-        response = requests.post(url, headers=headers, json=payload)
-        print("📥 Status:", response.status_code)
+        # Step 3: Select curator style
+        curator = request.form.get("curator", "Professional Art Critic")
 
-        # Log the full response for debugging
-        print("🧾 Response JSON:", response.text[:1000], "..." if len(response.text) > 1000 else "")
+        # Step 4: xAI Vision API request
+        response = requests.post(
+            "https://api.x.ai/v1/chat/completions",
+            headers={
+                "Authorization": f"Bearer {XAI_API_KEY}",
+                "Content-Type": "application/json"
+            },
+            json={
+                "model": "grok-2-vision-1212",
+                "messages": [
+                    {
+                        "role": "system",
+                        "content": f"You are {curator}, an AI art expert. Analyze the uploaded artwork with visual depth and creative insight."
+                    },
+                    {
+                        "role": "user",
+                        "content": [
+                            {"type": "text", "text": "Please critique this artwork visually and thematically."},
+                            {"type": "image_url", "image_url": f"data:image/jpeg;base64,{base64_img}"}
+                        ]
+                    }
+                ],
+                "temperature": 0.7
+            },
+            timeout=60
+        )
 
         if response.status_code != 200:
-            return jsonify({"error": f"xAI API error {response.status_code}", "details": response.text}), 500
+            print(f"❌ API Error: {response.status_code} - {response.text}")
+            return jsonify({"error": f"xAI API returned {response.status_code}"}), response.status_code
 
         data = response.json()
-        critique = data.get("choices", [{}])[0].get("message", {}).get("content", "No critique received.")
-        print("🎨 Grok critique:", critique)
-
-        return jsonify({"critique": critique})
+        if "choices" in data and len(data["choices"]) > 0:
+            critique = data["choices"][0]["message"]["content"]
+            return jsonify({"result": critique})
+        else:
+            return jsonify({"error": "No critique returned from xAI."}), 500
 
     except Exception as e:
-        print("❌ ERROR:", str(e))
+        print(f"❌ Flask error: {e}")
         return jsonify({"error": str(e)}), 500
-
 
 
 if __name__ == "__main__":

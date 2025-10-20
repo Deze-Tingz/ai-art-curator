@@ -7,49 +7,114 @@
   <meta charset="UTF-8">
   <title>AI Art Curator</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-
-
 </head>
 <body>
+<div id="service-alert" style="
+  display:none;
+  background-color:#ff4d4d;
+  color:white;
+  padding:10px;
+  text-align:center;
+  font-weight:bold;
+">
+  ⚠️ Grok Vision Service is temporarily unavailable. Please try again later.
+</div>
+
+<script>
+async function checkServiceStatus() {
+  try {
+    const res = await fetch("/status");
+    const data = await res.json();
+    if (data.status !== "ok") {
+      document.getElementById("service-alert").style.display = "block";
+    }
+  } catch (err) {
+    console.error("Status check failed:", err);
+  }
+}
+window.onload = checkServiceStatus;
+</script>
+
   <h1>🎨 AI Art Critic</h1>
 
-  <form id="uploadForm" enctype="multipart/form-data">
-    <input type="file" id="fileInput" name="file" accept="image/*" required>
-    <button type="submit">Analyze Artwork</button>
-  </form>
+  <form action="/analyze" method="post" enctype="multipart/form-data">
+    <label for="file">Upload Artwork:</label>
+    <input type="file" name="file" id="file" accept="image/png, image/jpeg">
+    
+    <label for="curator">Select Curator Persona:</label>
+    <select name="curator" id="curator">
+        <option>Street Artist</option>
+        <option>Professional Curator</option>
+        <option>Modern Art Professor</option>
+        <option>Digital Critic</option>
+        <option>Minimalist Purist</option>
+        <option>Emotional Empath</option>
+        <option>Gallery Owner</option>
+        <option>Futurist Designer</option>
+        <option>Cultural Historian</option>
+        <option>Casual Viewer</option>
+    </select>
+    
+    <button type="submit">Analyze</button>
+</form>
+
 
   <div id="loader" class="loader hidden">
     <div class="spinner"></div>
     <p>Analyzing artwork... 🎭</p>
   </div>
 
-  <div id="output" class="fade"></div>
+  <div id="output"></div>
 
   <script>
-  const form = document.querySelector("form");
-  const status = document.getElementById("status");
-  const critiqueDiv = document.getElementById("critique");
+  document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('uploadForm');
+    const loader = document.getElementById('loader');
+    const output = document.getElementById('output');
+    const fileInput = document.getElementById('fileInput');
+    const curatorSelect = document.getElementById('curator');
 
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    status.innerText = "🎨 Analyzing artwork...";
-    critiqueDiv.innerText = "";
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
 
-    const formData = new FormData(form);
-    const res = await fetch("/analyze", { method: "POST", body: formData });
-    const data = await res.json();
+      // Show loader, hide output
+      loader.classList.remove('hidden');
+      output.innerHTML = '';
+      output.classList.remove('fade-in');
 
-    if (data.critique) {
-      status.innerText = "✅ Analysis complete!";
-      critiqueDiv.innerText = data.critique;
-    } else {
-      status.innerText = "❌ Error analyzing artwork.";
-      critiqueDiv.innerText = data.error || "";
-    }
+      try {
+        const formData = new FormData();
+        formData.append('image', fileInput.files[0]);
+        formData.append('curator', curatorSelect.value);
+
+        const res = await fetch('/analyze', {
+          method: 'POST',
+          body: formData
+        });
+
+        const data = await res.json();
+
+        // Hide loader
+        loader.classList.add('hidden');
+
+        if (data.critique) {
+          // Show critique with fade-in animation
+          output.innerHTML = `<div class="critique-box">${data.critique}</div>`;
+          output.classList.add('fade-in');
+        } else {
+          // Show error message
+          output.innerHTML = `<div class="error-box">❌ ${data.error || 'Unknown error occurred'}</div>`;
+          output.classList.add('fade-in');
+        }
+      } catch (error) {
+        // Hide loader and show network error
+        loader.classList.add('hidden');
+        output.innerHTML = `<div class="error-box">❌ Network error: ${error.message}</div>`;
+        output.classList.add('fade-in');
+      }
+    });
   });
-</script>
-<p id="status"></p>
-<div id="critique"></div>
+  </script>
 
 </body>
 </html>
