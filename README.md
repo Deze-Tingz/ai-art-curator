@@ -16,7 +16,7 @@ A Flask-based web application that provides insightful, witty critiques of uploa
 - 👁️ **Vision Analysis** - Covers composition, technique, emotional impact, and conceptual elements
 - 🎨 **Beautiful UI** - Neon dark theme with smooth animations and loading states
 - 📝 **Critique Logging** - All analyses saved with timestamps in `critiques_log.txt`
-- 🖼️ **Multi-Format Support** - Accepts PNG, JPG, JPEG, and WEBP images (up to 10MB)
+- 🖼️ **Multi-Format Support** - Accepts PNG, JPG, JPEG, and WEBP images (up to 16MB)
 - ⚠️ **Error Handling** - Graceful error messages for network issues, timeouts, and API errors
 - ✅ **File Validation** - Size limits and format checking for safety
 - ⚡ **Real-time Feedback** - Spinner animations and smooth fade-in transitions
@@ -159,7 +159,7 @@ payload = {
 Success:
 ```json
 {
-  "critique": "This artwork demonstrates strong compositional balance..."
+  "result": "This artwork demonstrates strong compositional balance..."
 }
 ```
 
@@ -180,14 +180,13 @@ Error:
 - WebP (`.webp`)
 
 ### File Size Limit
-- Maximum: 10MB per image
+- Maximum: 16MB per image
 - Configurable in `app.py` via `MAX_CONTENT_LENGTH`
 
 ### API Settings
-- **Model:** `grok-2-vision-1212` (xAI's latest vision model)
-- **Temperature:** 0.7 (creativity balance)
-- **Max Tokens:** 500 (response length)
-- **Timeout:** 30 seconds
+- **Model:** `grok-2-vision-1212` (xAI's vision-capable model)
+- **Max Tokens:** 600 (response length)
+- **Image Encoding:** Base64 data URLs (HTTPS not required)
 - **Endpoint:** `https://api.x.ai/v1/chat/completions`
 
 ---
@@ -217,9 +216,9 @@ Error:
 - ✅ Verify Python version: `python --version` (should be 3.13+)
 
 ### File upload issues
-- ✅ Ensure file is under 10MB
+- ✅ Ensure file is under 16MB
 - ✅ Check file extension is PNG/JPG/JPEG/WEBP
-- ✅ Verify `static/uploads/` folder exists
+- ✅ Verify `static/uploads/` folder exists (created automatically)
 
 ---
 
@@ -267,9 +266,9 @@ Upload multiple artworks and compare critiques side-by-side to track artistic pr
 
 ---
 
-### 3. **Curator Persona Selector**
+### 3. **Curator Persona Selector** ✅ IMPLEMENTED
 
-Choose different AI critic personalities for varied perspectives (Harsh Critic, Encouraging Mentor, Technical Expert, etc.).
+Choose different AI critic personalities for varied perspectives. **Currently includes 10 personas:**
 
 **Features:**
 - 5+ curator personas with unique voices
@@ -278,19 +277,18 @@ Choose different AI critic personalities for varied perspectives (Harsh Critic, 
 - Persona comparison mode
 
 **Available Personas:**
-- 🔥 **Harsh Critic** - Brutally honest, technical focus
-- 💚 **Encouraging Mentor** - Supportive, growth-oriented
-- 🔬 **Technical Expert** - Deep dive into technique
-- 🧘 **Conceptual Philosopher** - Meaning and symbolism
-- 🎭 **Gallery Curator** - Market and exhibition perspective
+- 🎨 **Street Artist** - Urban, edgy perspective
+- 👔 **Professional Curator** - Balanced, museum-quality analysis
+- 📚 **Modern Art Professor** - Academic and theoretical
+- 💻 **Digital Critic** - Tech-focused, contemporary
+- ⚪ **Minimalist Purist** - Form and simplicity
+- 💚 **Emotional Empath** - Feelings and impact
+- 🏛️ **Gallery Owner** - Commercial viability
+- 🚀 **Futurist Designer** - Innovation and trends
+- 🌍 **Cultural Historian** - Context and heritage
+- 👀 **Casual Viewer** - Everyday perspective
 
-**Implementation:**
-- Create persona prompt templates
-- Add UI dropdown/card selector
-- Adjust temperature per persona (0.5-0.9)
-- Store preference in browser localStorage
-
-**Tech Stack:** Dynamic prompt engineering, localStorage API
+**Status:** ✅ Fully implemented with dropdown selector in UI
 
 ---
 

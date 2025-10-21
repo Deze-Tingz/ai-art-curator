@@ -2,7 +2,7 @@
 Flask==3.1.2
 
 # xAI API client (uses OpenAI-compatible SDK)
-openai==1.51.2
+openai>=2.6.0
 
 # For handling JSON and requests
 requests==2.32.3

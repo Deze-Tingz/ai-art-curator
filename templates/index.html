@@ -17,29 +17,37 @@
   text-align:center;
   font-weight:bold;
 ">
-  ⚠️ Grok Vision Service is temporarily unavailable. Please try again later.
+  WARNING: Grok Vision Service is temporarily unavailable. Please try again later.
 </div>
 
 <script>
 async function checkServiceStatus() {
   try {
     const res = await fetch("/status");
+    if (!res.ok) {
+      // Server returned error status
+      document.getElementById("service-alert").style.display = "block";
+      return;
+    }
     const data = await res.json();
     if (data.status !== "ok") {
+      // API check failed
       document.getElementById("service-alert").style.display = "block";
     }
   } catch (err) {
+    // Network error - show alert
     console.error("Status check failed:", err);
+    document.getElementById("service-alert").style.display = "block";
   }
 }
 window.onload = checkServiceStatus;
 </script>
 
-  <h1>🎨 AI Art Critic</h1>
+  <h1>AI Art Critic</h1>
 
-  <form action="/analyze" method="post" enctype="multipart/form-data">
+  <form id="uploadForm" action="/analyze" method="post" enctype="multipart/form-data">
     <label for="file">Upload Artwork:</label>
-    <input type="file" name="file" id="file" accept="image/png, image/jpeg">
+    <input type="file" name="file" id="fileInput" accept="image/png, image/jpeg, image/webp">
     
     <label for="curator">Select Curator Persona:</label>
     <select name="curator" id="curator">
@@ -61,7 +69,7 @@ window.onload = checkServiceStatus;
 
   <div id="loader" class="loader hidden">
     <div class="spinner"></div>
-    <p>Analyzing artwork... 🎭</p>
+    <p>Analyzing artwork...</p>
   </div>
 
   <div id="output"></div>
@@ -84,8 +92,8 @@ window.onload = checkServiceStatus;
 
       try {
         const formData = new FormData();
-        formData.append('image', fileInput.files[0]);
-        formData.append('curator', curatorSelect.value);
+        formData.append('file', fileInput.files[0]);
+        formData.append('persona', curatorSelect.value);
 
         const res = await fetch('/analyze', {
           method: 'POST',
@@ -97,19 +105,23 @@ window.onload = checkServiceStatus;
         // Hide loader
         loader.classList.add('hidden');
 
-        if (data.critique) {
+        if (data.result) {
           // Show critique with fade-in animation
-          output.innerHTML = `<div class="critique-box">${data.critique}</div>`;
+          output.innerHTML = `<div class="critique-box">${data.result}</div>`;
+          output.classList.add('fade-in');
+        } else if (data.error) {
+          // Show error message
+          output.innerHTML = `<div class="error-box">ERROR: ${data.error}</div>`;
           output.classList.add('fade-in');
         } else {
-          // Show error message
-          output.innerHTML = `<div class="error-box">❌ ${data.error || 'Unknown error occurred'}</div>`;
+          // Unknown response
+          output.innerHTML = `<div class="error-box">ERROR: Unknown error occurred</div>`;
           output.classList.add('fade-in');
         }
       } catch (error) {
         // Hide loader and show network error
         loader.classList.add('hidden');
-        output.innerHTML = `<div class="error-box">❌ Network error: ${error.message}</div>`;
+        output.innerHTML = `<div class="error-box">ERROR: Network error - ${error.message}</div>`;
         output.classList.add('fade-in');
       }
     });

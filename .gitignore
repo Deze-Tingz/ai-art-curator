@@ -13,5 +13,6 @@ env/
 .idea/
 
 # Uploads and temp
-uploads/
+static/uploads/
 *.log
+critiques_log.txt
