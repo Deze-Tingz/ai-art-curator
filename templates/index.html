@@ -49,8 +49,8 @@ window.onload = checkServiceStatus;
     <label for="file">Upload Artwork:</label>
     <input type="file" name="file" id="fileInput" accept="image/png, image/jpeg, image/webp">
     
-    <label for="curator">Select Curator Persona:</label>
-    <select name="curator" id="curator">
+    <label for="persona">Select Curator Persona:</label>
+    <select name="persona" id="persona">
         <option>Street Artist</option>
         <option>Professional Curator</option>
         <option>Modern Art Professor</option>
@@ -80,7 +80,7 @@ window.onload = checkServiceStatus;
     const loader = document.getElementById('loader');
     const output = document.getElementById('output');
     const fileInput = document.getElementById('fileInput');
-    const curatorSelect = document.getElementById('curator');
+    const personaSelect = document.getElementById('persona');
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -93,7 +93,7 @@ window.onload = checkServiceStatus;
       try {
         const formData = new FormData();
         formData.append('file', fileInput.files[0]);
-        formData.append('persona', curatorSelect.value);
+        formData.append('persona', personaSelect.value);
 
         const res = await fetch('/analyze', {
           method: 'POST',
